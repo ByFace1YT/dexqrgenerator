@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profesyonel Karekod Oluşturucu</title>
+    <!-- Tailwind CSS for modern styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- QRCode.js library for generating the QR codes -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- Lucide icons for UI -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Montserrat:wght@700;800&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1);
+        }
+
+        #qrcode img {
+            margin: 0 auto;
+            border: 8px solid white;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .attention-text {
+            font-family: 'Montserrat', sans-serif;
+            letter-spacing: -0.01em;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center p-4">
+
+    <div class="max-w-md w-full glass-card rounded-3xl p-8 transition-all duration-300">
+        <div class="text-center mb-8">
+            <div class="bg-indigo-600 w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-indigo-200">
+                <i data-lucide="qr-code" class="text-white w-10 h-10"></i>
+            </div>
+            <h1 class="text-2xl font-bold text-gray-800">Karekod Oluşturucu</h1>
+            <p class="text-gray-500 mt-2">Metin veya URL girerek anında QR kod oluşturun.</p>
+        </div>
+
+        <div class="space-y-6">
+            <!-- Input Section -->
+            <div>
+                <label for="text-input" class="block text-sm font-medium text-gray-700 mb-2">İçerik Girin</label>
+                <textarea 
+                    id="text-input" 
+                    rows="3" 
+                    class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all resize-none text-gray-700"
+                    placeholder="https://google.com veya herhangi bir metin..."
+                ></textarea>
+            </div>
+
+            <!-- Settings Section -->
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Boyut</label>
+                    <select id="size-select" class="w-full p-2 border border-gray-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="128">Küçük (128x128)</option>
+                        <option value="256" selected>Orta (256x256)</option>
+                        <option value="512">Büyük (512x512)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Renk</label>
+                    <input type="color" id="color-input" value="#000000" class="w-full h-10 p-1 border border-gray-200 rounded-lg cursor-pointer">
+                </div>
+            </div>
+
+            <!-- Action Button -->
+            <button 
+                onclick="generateQRCode()"
+                class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-6 rounded-xl transition-all transform hover:scale-[1.02] active:scale-95 flex items-center justify-center gap-2"
+            >
+                <i data-lucide="wand-2" class="w-5 h-5"></i>
+                Karekod Oluştur
+            </button>
+
+            <!-- Result Display Area -->
+            <div id="qr-container" class="hidden mt-8 pt-8 border-t border-gray-100 text-center animate-in fade-in duration-500">
+                <div id="qrcode" class="inline-block mb-6"></div>
+                
+                <div class="flex gap-3 justify-center">
+                    <button 
+                        onclick="downloadQRCode()"
+                        class="bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-medium py-2 px-4 rounded-lg flex items-center gap-2 transition-colors"
+                    >
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                        İndir (PNG)
+                    </button>
+                    <button 
+                        onclick="resetForm()"
+                        class="bg-gray-100 hover:bg-gray-200 text-gray-600 text-sm font-medium py-2 px-4 rounded-lg flex items-center gap-2 transition-colors"
+                    >
+                        <i data-lucide="refresh-ccw" class="w-4 h-4"></i>
+                        Temizle
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <footer class="mt-8 text-center px-4">
+            <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-4 shadow-sm">
+                <p class="attention-text text-[11px] text-indigo-800 leading-relaxed font-bold uppercase">
+                    <span class="text-[13px] block mb-1 text-indigo-600">DİKKAT!</span>
+                    Oluşturduğunuz karekodu indir butonu ile cihazınıza indiremiyorsanız ekran görüntüsü almayı deneyebilirsiniz
+                </p>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        // Initialize Lucide Icons
+        lucide.createIcons();
+
+        let qrcodeInstance = null;
+
+        function generateQRCode() {
+            const text = document.getElementById('text-input').value.trim();
+            const size = parseInt(document.getElementById('size-select').value);
+            const color = document.getElementById('color-input').value;
+            const container = document.getElementById('qr-container');
+            const qrDiv = document.getElementById('qrcode');
+
+            if (!text) {
+                alert('Lütfen bir metin veya URL girin!');
+                return;
+            }
+
+            // Clear previous QR
+            qrDiv.innerHTML = "";
+            container.classList.remove('hidden');
+
+            // Generate new QR
+            qrcodeInstance = new QRCode(qrDiv, {
+                text: text,
+                width: size,
+                height: size,
+                colorDark: color,
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.H
+            });
+
+            // Scroll to the result
+            container.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function downloadQRCode() {
+            const img = document.querySelector('#qrcode img');
+            if (!img) return;
+
+            const link = document.createElement('a');
+            link.href = img.src;
+            link.download = 'karekod.png';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function resetForm() {
+            document.getElementById('text-input').value = "";
+            document.getElementById('qr-container').classList.add('hidden');
+            document.getElementById('qrcode').innerHTML = "";
+            qrcodeInstance = null;
+        }
+
+        document.getElementById('text-input').addEventListener('keydown', function(e) {
+            if (e.ctrlKey && e.key === 'Enter') {
+                generateQRCode();
+            }
+        });
+    </script>
+</body>
+</html>
